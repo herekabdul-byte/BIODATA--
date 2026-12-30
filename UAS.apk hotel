@@ -1,0 +1,311 @@
+package hotel;
+
+import java.awt.*;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+
+/**
+ * Aplikasi pemesanan kamar hotel sederhana menggunakan Java Swing.
+ * Fitur: pemesanan, hitung biaya, check-in, check-out, pembatalan, dan reset.
+ */
+public class AplikasiHotel extends JFrame {
+    private JTextField namaField, teleponField, checkInField, checkOutField;
+    private JComboBox<String> tipeKamarCombo;
+    private JSpinner jumlahTamuSpinner;
+    private JTextArea ringkasanArea;
+    private JLabel statusLabel;
+    private JButton pesanButton, checkInButton, checkOutButton, batalButton;
+
+    private String namaTamu = "";
+    private String teleponTamu = "";
+    private String tipeKamar = "";
+    private LocalDate tanggalMasuk;
+    private LocalDate tanggalKeluar;
+    private long jumlahMalam;
+    private int jumlahTamu;
+    private long totalBiaya;
+    private String status = "Belum ada pemesanan";
+
+    private final String[] daftarTipeKamar = {"Standard - Rp300.000/malam", "Deluxe - Rp450.000/malam", "Suite - Rp750.000/malam"};
+    private final long[] hargaKamar = {300000, 450000, 750000};
+
+    public AplikasiHotel() {
+        setTitle("Aplikasi Pemesanan Kamar Hotel");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(790, 650);
+        setMinimumSize(new Dimension(700, 590));
+        setLocationRelativeTo(null);
+        buatTampilan();
+        perbaruiStatus();
+    }
+
+    private void buatTampilan() {
+        JPanel root = new JPanel(new BorderLayout(14, 14));
+        root.setBackground(new Color(242, 246, 250));
+        root.setBorder(new EmptyBorder(20, 24, 20, 24));
+        setContentPane(root);
+
+        JLabel judul = new JLabel("PEMESANAN KAMAR HOTEL");
+        judul.setFont(new Font("SansSerif", Font.BOLD, 24));
+        judul.setForeground(new Color(30, 55, 85));
+        JLabel subjudul = new JLabel("Kelola reservasi, check-in, dan check-out tamu");
+        subjudul.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        subjudul.setForeground(new Color(95, 105, 120));
+
+        JPanel heading = new JPanel(new GridLayout(2, 1, 0, 5));
+        heading.setOpaque(false);
+        heading.add(judul);
+        heading.add(subjudul);
+        root.add(heading, BorderLayout.NORTH);
+
+        JPanel content = new JPanel(new GridLayout(1, 2, 14, 0));
+        content.setOpaque(false);
+
+        JPanel form = panelPutih();
+        form.setLayout(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(7, 8, 7, 8);
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        c.gridx = 0; c.gridy = 0; c.gridwidth = 2;
+        JLabel formTitle = new JLabel("Data Pemesanan");
+        formTitle.setFont(new Font("SansSerif", Font.BOLD, 17));
+        form.add(formTitle, c);
+
+        namaField = new JTextField();
+        teleponField = new JTextField();
+        tipeKamarCombo = new JComboBox<String>(daftarTipeKamar);
+        jumlahTamuSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 8, 1));
+        checkInField = new JTextField(LocalDate.now().toString());
+        checkOutField = new JTextField(LocalDate.now().plusDays(1).toString());
+
+        tambahBaris(form, c, 1, "Nama tamu", namaField);
+        tambahBaris(form, c, 2, "Nomor telepon", teleponField);
+        tambahBaris(form, c, 3, "Tipe kamar", tipeKamarCombo);
+        tambahBaris(form, c, 4, "Jumlah tamu", jumlahTamuSpinner);
+        tambahBaris(form, c, 5, "Tanggal check-in (YYYY-MM-DD)", checkInField);
+        tambahBaris(form, c, 6, "Tanggal check-out (YYYY-MM-DD)", checkOutField);
+
+        JLabel catatan = new JLabel("<html><small>Contoh tanggal: 2026-12-30</small></html>");
+        catatan.setForeground(new Color(105, 115, 130));
+        c.gridy = 7; c.gridx = 0; c.gridwidth = 2;
+        form.add(catatan, c);
+
+        JPanel summary = panelPutih();
+        summary.setLayout(new BorderLayout(8, 10));
+        JLabel ringkasanTitle = new JLabel("Ringkasan Reservasi");
+        ringkasanTitle.setFont(new Font("SansSerif", Font.BOLD, 17));
+        ringkasanArea = new JTextArea();
+        ringkasanArea.setEditable(false);
+        ringkasanArea.setLineWrap(true);
+        ringkasanArea.setWrapStyleWord(true);
+        ringkasanArea.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        ringkasanArea.setBackground(new Color(248, 250, 253));
+        ringkasanArea.setBorder(new EmptyBorder(12, 12, 12, 12));
+        statusLabel = new JLabel();
+        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        summary.add(ringkasanTitle, BorderLayout.NORTH);
+        summary.add(new JScrollPane(ringkasanArea), BorderLayout.CENTER);
+        summary.add(statusLabel, BorderLayout.SOUTH);
+
+        content.add(form);
+        content.add(summary);
+        root.add(content, BorderLayout.CENTER);
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        buttons.setOpaque(false);
+        pesanButton = tombol("Pesan Kamar", new Color(35, 105, 180));
+        checkInButton = tombol("Check-in", new Color(38, 145, 100));
+        checkOutButton = tombol("Check-out", new Color(190, 125, 35));
+        batalButton = tombol("Batalkan", new Color(175, 65, 65));
+        JButton resetButton = tombol("Reset Form", new Color(95, 105, 120));
+
+        pesanButton.addActionListener(e -> pesanKamar());
+        checkInButton.addActionListener(e -> checkIn());
+        checkOutButton.addActionListener(e -> checkOut());
+        batalButton.addActionListener(e -> batalkan());
+        resetButton.addActionListener(e -> resetForm());
+
+        buttons.add(pesanButton);
+        buttons.add(checkInButton);
+        buttons.add(checkOutButton);
+        buttons.add(batalButton);
+        buttons.add(resetButton);
+        root.add(buttons, BorderLayout.SOUTH);
+    }
+
+    private JPanel panelPutih() {
+        JPanel p = new JPanel();
+        p.setBackground(Color.WHITE);
+        p.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 229, 237)),
+            new EmptyBorder(14, 14, 14, 14)));
+        return p;
+    }
+
+    private void tambahBaris(JPanel panel, GridBagConstraints c, int y, String label, JComponent input) {
+        c.gridwidth = 1;
+        c.gridx = 0; c.gridy = y; c.weightx = 0.42;
+        JLabel l = new JLabel(label);
+        l.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        panel.add(l, c);
+        c.gridx = 1; c.weightx = 0.58;
+        panel.add(input, c);
+    }
+
+    private JButton tombol(String teks, Color warna) {
+        JButton b = new JButton(teks);
+        b.setFont(new Font("SansSerif", Font.BOLD, 12));
+        b.setBackground(warna);
+        b.setForeground(Color.WHITE);
+        b.setFocusPainted(false);
+        return b;
+    }
+
+    private void pesanKamar() {
+        try {
+            String nama = namaField.getText().trim();
+            String telepon = teleponField.getText().trim();
+            if (nama.isEmpty() || telepon.isEmpty()) {
+                pesanError("Nama tamu dan nomor telepon wajib diisi.");
+                return;
+            }
+
+            LocalDate masuk = LocalDate.parse(checkInField.getText().trim());
+            LocalDate keluar = LocalDate.parse(checkOutField.getText().trim());
+            long malam = ChronoUnit.DAYS.between(masuk, keluar);
+            if (malam <= 0) {
+                pesanError("Tanggal check-out harus setelah tanggal check-in.");
+                return;
+            }
+            if (masuk.isBefore(LocalDate.now())) {
+                pesanError("Tanggal check-in tidak boleh sebelum hari ini.");
+                return;
+            }
+
+            int indeks = tipeKamarCombo.getSelectedIndex();
+            if (indeks < 0 || indeks >= daftarTipeKamar.length) {
+                pesanError("Silakan pilih tipe kamar terlebih dahulu.");
+                return;
+            }
+            namaTamu = nama;
+            teleponTamu = telepon;
+            tipeKamar = daftarTipeKamar[indeks].split(" - ")[0];
+            tanggalMasuk = masuk;
+            tanggalKeluar = keluar;
+            jumlahMalam = malam;
+            jumlahTamu = (Integer) jumlahTamuSpinner.getValue();
+            totalBiaya = hargaKamar[indeks] * malam;
+            status = "Kamar berhasil dipesan";
+            perbaruiStatus();
+            JOptionPane.showMessageDialog(this, "Pemesanan berhasil dibuat.", "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception ex) {
+            pesanError("Format tanggal tidak valid. Gunakan YYYY-MM-DD, contoh 2026-12-30.");
+        }
+    }
+
+    private void checkIn() {
+        if (tanggalMasuk == null) {
+            pesanError("Belum ada pemesanan yang dapat diproses.");
+            return;
+        }
+        if (!status.equals("Kamar berhasil dipesan")) {
+            pesanError("Check-in hanya dapat dilakukan setelah kamar dipesan.");
+            return;
+        }
+        status = "Tamu sudah check-in";
+        perbaruiStatus();
+        JOptionPane.showMessageDialog(this, "Check-in berhasil. Selamat datang, " + namaTamu + "!", "Check-in", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void checkOut() {
+        if (!status.equals("Tamu sudah check-in")) {
+            pesanError("Check-out hanya dapat dilakukan setelah tamu check-in.");
+            return;
+        }
+        status = "Check-out selesai";
+        perbaruiStatus();
+        JOptionPane.showMessageDialog(this, "Check-out selesai. Terima kasih telah menginap.", "Check-out", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void batalkan() {
+        if (tanggalMasuk == null || status.equals("Check-out selesai") || status.equals("Pemesanan dibatalkan")) {
+            pesanError("Tidak ada pemesanan aktif yang dapat dibatalkan.");
+            return;
+        }
+        int konfirmasi = JOptionPane.showConfirmDialog(this, "Batalkan pemesanan kamar ini?",
+                "Konfirmasi Pembatalan", JOptionPane.YES_NO_OPTION);
+        if (konfirmasi == JOptionPane.YES_OPTION) {
+            status = "Pemesanan dibatalkan";
+            perbaruiStatus();
+        }
+    }
+
+    private void resetForm() {
+        namaField.setText("");
+        teleponField.setText("");
+        tipeKamarCombo.setSelectedIndex(0);
+        jumlahTamuSpinner.setValue(1);
+        checkInField.setText(LocalDate.now().toString());
+        checkOutField.setText(LocalDate.now().plusDays(1).toString());
+        namaTamu = "";
+        teleponTamu = "";
+        tipeKamar = "";
+        tanggalMasuk = null;
+        tanggalKeluar = null;
+        jumlahMalam = 0;
+        jumlahTamu = 0;
+        totalBiaya = 0;
+        status = "Belum ada pemesanan";
+        perbaruiStatus();
+    }
+
+    private void perbaruiStatus() {
+        if (ringkasanArea == null) return;
+        if (tanggalMasuk == null) {
+            ringkasanArea.setText(
+                "Belum ada data reservasi.\n\n" +
+                "Isi data tamu, pilih tipe kamar,\n" +
+                "kemudian tekan tombol Pesan Kamar.\n\n" +
+                "Harga kamar:\n" +
+                "Standard : Rp300.000/malam\n" +
+                "Deluxe   : Rp450.000/malam\n" +
+                "Suite    : Rp750.000/malam");
+        } else {
+            NumberFormat rupiah = NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
+            ringkasanArea.setText(
+                "DATA TAMU\n" +
+                "--------------------------------\n" +
+                "Nama          : " + namaTamu + "\n" +
+                "Telepon       : " + teleponTamu + "\n" +
+                "Tipe kamar    : " + tipeKamar + "\n" +
+                "Jumlah tamu   : " + jumlahTamu + "\n\n" +
+                "DETAIL MENGINAP\n" +
+                "--------------------------------\n" +
+                "Check-in      : " + tanggalMasuk + "\n" +
+                "Check-out     : " + tanggalKeluar + "\n" +
+                "Lama menginap : " + jumlahMalam + " malam\n\n" +
+                "TOTAL BIAYA\n" +
+                "--------------------------------\n" +
+                rupiah.format(totalBiaya) + "\n\n" +
+                "Status: " + status);
+        }
+        statusLabel.setText("Status: " + status);
+        boolean aktif = tanggalMasuk != null;
+        checkInButton.setEnabled(aktif && status.equals("Kamar berhasil dipesan"));
+        checkOutButton.setEnabled(aktif && status.equals("Tamu sudah check-in"));
+        batalButton.setEnabled(aktif && !status.equals("Check-out selesai") && !status.equals("Pemesanan dibatalkan"));
+    }
+
+    private void pesanError(String pesan) {
+        JOptionPane.showMessageDialog(this, pesan, "Perhatian", JOptionPane.WARNING_MESSAGE);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new AplikasiHotel().setVisible(true));
+    }
+}
